@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinBalance Core Engine</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#020617',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Estilos base para scrollbars finos y animaciones -->
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col antialiased">
+
+  <!-- NOTIFICACIONES (TOAST) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3 rounded-xl border shadow-2xl transition-all duration-300 transform translate-y-12 opacity-0 pointer-events-none">
+    <div class="w-2 h-2 rounded-full animate-ping bg-current" id="toast-indicator"></div>
+    <p class="text-sm font-medium" id="toast-text">Notificación</p>
+  </div>
+
+  <!-- CABECERA PRINCIPAL -->
+  <header class="border-b border-slate-900 bg-slate-900/40 backdrop-blur sticky top-0 z-40 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      
+      <!-- Logo e Identidad -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.24 12.24a6 6 0 11-8.49-8.49L12 3.6l-.25-.26a6 6 0 10-8.49 8.49L12 20.24l8.24-8"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-400 bg-clip-text text-transparent">
+            FinBalance <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">HTML Engine</span>
+          </h1>
+          <p class="text-xs text-slate-400">Algoritmia y modelado de salud financiera</p>
+        </div>
+      </div>
+
+      <!-- Menú de Navegación -->
+      <nav class="flex bg-slate-900/95 p-1 rounded-xl border border-slate-800/80">
+        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 bg-indigo-600 text-white shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.003 9.003 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          Tablero General
+        </button>
+        <button onclick="switchTab('transactions')" id="btn-tab-transactions" class="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+          Transacciones <span id="tx-count-badge" class="ml-1 bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded text-[10px]">8</span>
+        </button>
+        <button onclick="switchTab('sandbox')" id="btn-tab-sandbox" class="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          Modulador Sandbox
+          <span id="sandbox-indicator" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse hidden"></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- BANNER DE SANDBOX ACTIVO -->
+    <div id="sandbox-banner" class="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-center gap-4 hidden animate-fade-in">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+        </svg>
+        <div>
+          <h4 class="text-sm font-semibold text-amber-200">Simulación "What-If" Activa</h4>
+          <p class="text-xs text-amber-300/80">Estás viendo una proyección modificada de tus finanzas. Modifica o apaga las variaciones para ver tus datos reales.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="resetSandbox()" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium border border-amber-500/20 transition-all">
+          Resetear Variaciones
+        </button>
+        <button onclick="toggleSandbox(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-all">
+          Desactivar Sandbox
+        </button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN: TABLERO GENERAL (DASHBOARD) -->
+    <div id="view-dashboard" class="space-y-6">
+      
+      <!-- Tarjetas de Métricas -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Ingresos -->
+        <div class="bg-slate-900/50 border border-slate-900 rounded-2xl p-5 hover:border-indigo-500/30 transition-all">
+          <div class="flex justify-between items-start text-slate-400">
+            <span class="text-xs font-medium">Ingresos Totales</span>
+            <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+          </div>
+          <div class="mt-4">
+            <h3 class="text-2xl font-bold font-mono text-slate-100" id="card-income">$0.00</h3>
+            <p class="text-xs text-slate-500 mt-1">Suma de ingresos del mes</p>
+          </div>
+        </div>
+
+        <!-- Gastos -->
+        <div class="bg-slate-900/50 border border-slate-900 rounded-2xl p-5 hover:border-indigo-500/30 transition-all">
+          <div class="flex justify-between items-start text-slate-400">
+            <span class="text-xs font-medium">Gastos Consolidados</span>
+            <div class="p-2 rounded-lg bg-rose-500/10 text-rose-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/></svg>
+            </div>
+          </div>
+          <div class="mt-4">
+            <h3 class="text-2xl font-bold font-mono text-slate-100" id="card-expenses">$0.00</h3>
+            <p class="text-xs text-slate-500 mt-1">Necesidades + Deseos + Ahorros</p>
+          </div>
+        </div>
+
+        <!-- Balance Neto -->
+        <div class="bg-slate-900/50 border border-slate-900 rounded-2xl p-5 hover:border-indigo-500/30 transition-all">
+          <div class="flex justify-between items-start text-slate-400">
+            <span class="text-xs font-medium">Balance Disponible Neto</span>
+            <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400" id="card-net-badge">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+          </div>
+          <div class="mt-4">
+            <h3 class="text-2xl font-bold font-mono" id="card-net">$0.00</h3>
+            <p class="text-xs text-slate-500 mt-1">Ingresos menos egresos agregados</p>
+          </div>
+        </div>
+
+        <!-- Puntuación de Balance -->
+        <div class="bg-gradient-to-br from-indigo-950/40 to-slate-900/50 border border-indigo-900/30 rounded-2xl p-5 hover:border-indigo-500/30 transition-all">
+          <div class="flex justify-between items-start text-slate-400">
+            <span class="text-xs font-medium">Ecoeficiencia de Balance 50/30/20</span>
+            <div class="p-2 rounded-lg bg-indigo-500/15 text-indigo-300">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+          </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <h3 class="text-2xl font-bold font-mono text-indigo-300" id="card-score">0%</h3>
+            <span class="text-xs text-slate-400" id="card-score-text">Ajustes Requeridos</span>
+          </div>
+          <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+            <div class="bg-gradient-to-r from-violet-500 to-indigo-400 h-full transition-all duration-1000" id="score-progress-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Análisis Gráfico de Distribución y Alertas -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Bloque de Distribución Empírica -->
+        <div class="lg:col-span-2 bg-slate-900/40 border border-slate-900 rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-slate-100 flex items-center gap-2">
+                  <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  Desglose de Distribución Empírica
+                </h3>
+                <p class="text-xs text-slate-400">Cómo se segmentan tus ingresos en función de la regla de oro financiera</p>
+              </div>
+              <span class="text-xs font-mono text-indigo-400 bg-indigo-500/5 border border-indigo-500/15 px-3 py-1 rounded-full">
+                Objetivo de Optimización
+              </span>
+            </div>
+
+            <!-- Barras Comparativas -->
+            <div class="space-y-6">
+              
+              <!-- Necesidades -->
+              <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    Necesidades Básicas
+                  </span>
+                  <div class="flex gap-2 text-slate-400 font-mono">
+                    <span>Actual: <b class="text-slate-100" id="pct-needs-text">0%</b> (<span id="val-needs-text">$0</span>)</span>
+                    <span>•</span>
+                    <span>Meta: <b>50%</b></span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="h-6 bg-slate-950 rounded-lg overflow-hidden flex relative items-center px-2">
+                    <div class="absolute left-0 top-0 bottom-0 bg-emerald-500 opacity-20 transition-all duration-700" id="bar-needs" style="width: 0%"></div>
+                    <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600 z-10" style="left: 50%" title="Meta: 50%"></div>
+                    <span class="text-[10px] font-mono font-semibold z-20 text-slate-300 relative" id="badge-needs-pct">0% de tus ingresos</span>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-slate-400">
+                  <span class="italic max-w-sm">Gastos vitales: Renta, comida, servicios básicos y salud.</span>
+                  <span id="dev-needs-badge" class="font-medium">Calculando...</span>
+                </div>
+              </div>
+
+              <!-- Deseos -->
+              <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    Deseos y Ocio
+                  </span>
+                  <div class="flex gap-2 text-slate-400 font-mono">
+                    <span>Actual: <b class="text-slate-100" id="pct-wants-text">0%</b> (<span id="val-wants-text">$0</span>)</span>
+                    <span>•</span>
+                    <span>Meta: <b>30%</b></span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="h-6 bg-slate-950 rounded-lg overflow-hidden flex relative items-center px-2">
+                    <div class="absolute left-0 top-0 bottom-0 bg-amber-500 opacity-20 transition-all duration-700" id="bar-wants" style="width: 0%"></div>
+                    <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600 z-10" style="left: 30%" title="Meta: 30%"></div>
+                    <span class="text-[10px] font-mono font-semibold z-20 text-slate-300 relative" id="badge-wants-pct">0% de tus ingresos</span>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-slate-400">
+                  <span class="italic max-w-sm">Estilo de vida, hobbies, salidas y suscripciones.</span>
+                  <span id="dev-wants-badge" class="font-medium">Calculando...</span>
+                </div>
+              </div>
+
+              <!-- Ahorro / Inversión -->
+              <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                    Ahorro / Inversión
+                  </span>
+                  <div class="flex gap-2 text-slate-400 font-mono">
+                    <span>Actual: <b class="text-slate-100" id="pct-savings-text">0%</b> (<span id="val-savings-text">$0</span>)</span>
+                    <span>•</span>
+                    <span>Meta: <b>20%</b></span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="h-6 bg-slate-950 rounded-lg overflow-hidden flex relative items-center px-2">
+                    <div class="absolute left-0 top-0 bottom-0 bg-indigo-500 opacity-20 transition-all duration-700" id="bar-savings" style="width: 0%"></div>
+                    <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600 z-10" style="left: 20%" title="Meta: 20%"></div>
+                    <span class="text-[10px] font-mono font-semibold z-20 text-slate-300 relative" id="badge-savings-pct">0% de tus ingresos</span>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-slate-400">
+                  <span class="italic max-w-sm">Fondos de inversión, retiro o emergencias.</span>
+                  <span id="dev-savings-badge" class="font-medium">Calculando...</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="mt-6 pt-6 border-t border-slate-900/60 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Calculado sobre flujo de caja neto en base a tus ingresos actuales.</span>
+            </div>
+            <button onclick="switchTab('sandbox')" class="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+              Simular presupuesto en Sandbox &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Bloque de Diagnóstico Automático -->
+        <div class="bg-slate-900/40 border border-slate-900 rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2 mb-4">
+              <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Diagnóstico Automático
+            </h3>
+            
+            <div class="space-y-4">
+              <!-- Alerta Flujo de Entrada vs Salida -->
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-900 space-y-1.5">
+                <span class="text-xs font-semibold text-slate-400 block">Flujo de Entrada vs Salida</span>
+                <p class="text-xs leading-relaxed" id="diag-flow-text">Evaluando flujo...</p>
+              </div>
+
+              <!-- Alerta de Deseos -->
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-900 space-y-1.5">
+                <span class="text-xs font-semibold text-slate-400 block">Optimización de Estilo de Vida (Deseos)</span>
+                <p class="text-xs leading-relaxed" id="diag-wants-text">Evaluando ocio...</p>
+              </div>
+
+              <!-- Alerta de Ahorro -->
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-900 space-y-1.5">
+                <span class="text-xs font-semibold text-slate-400 block">Tasa de Ahorro e Inversión</span>
+                <p class="text-xs leading-relaxed" id="diag-savings-text">Evaluando tasa...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-center">
+              <p class="text-[11px] text-indigo-300 font-mono">
+                "Un algoritmo optimizado no sirve de nada sin ejecución rigurosa de las reglas."
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulario de Entrada Rápida -->
+      <section class="bg-slate-900/20 border border-slate-900 rounded-2xl p-6">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Registro de Flujo Financiero Rápido
+          </h3>
+          <p class="text-xs text-slate-400">Inserta transacciones directamente en tu flujo de caja de balance</p>
+        </div>
+
+        <form id="form-add-transaction" onsubmit="handleAddTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] text-slate-400 mb-1">Descripción / Concepto</label>
+            <input type="text" id="input-desc" required placeholder="Ej. Suscripción Copilot, Renta, etc." class="w-full bg-slate-950 border border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Monto ($)</label>
+            <input type="number" id="input-amount" step="any" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all font-mono">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Tipo</label>
+            <select id="input-type" onchange="handleTypeChange()" class="w-full bg-slate-950 border border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+              <option value="expense">Gasto / Egreso</option>
+              <option value="income">Ingreso</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Categoría</label>
+            <select id="input-category" class="w-full bg-slate-950 border border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+              <option value="Necesidades">Necesidades</option>
+              <option value="Deseos">Deseos</option>
+              <option value="Ahorro / Inversión">Ahorro / Inversión</option>
+            </select>
+          </div>
+
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-500/10">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg> 
+              Registrar
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </div>
+
+    <!-- SECCIÓN: HISTORIAL DE TRANSACCIONES -->
+    <div id="view-transactions" class="bg-slate-900/40 border border-slate-900 rounded-2xl p-6 space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 class="text-lg font-semibold text-slate-100 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            Historial de Registro Contable
+          </h3>
+          <p class="text-xs text-slate-400">Listado total de movimientos y flujos de caja registrados</p>
+        </div>
+
+        <button onclick="addDemoTransaction()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 border border-slate-700 transition-all">
+          + Añadir Ingreso Extra (Demo)
+        </button>
+      </div>
+
+      <!-- Tabla de Transacciones -->
+      <div class="overflow-x-auto rounded-xl border border-slate-900 bg-slate-950/40">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-900 text-slate-400 uppercase font-mono tracking-wider text-[10px]">
+              <th class="py-3 px-4">Fecha</th>
+              <th class="py-3 px-4">Concepto</th>
+              <th class="py-3 px-4">Cuenta / Depósito</th>
+              <th class="py-3 px-4">Tipo/Segmento</th>
+              <th class="py-3 px-4 text-right">Monto</th>
+              <th class="py-3 px-4 text-center w-16">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="table-transactions-body" class="divide-y divide-slate-900 text-slate-300">
+            <!-- Filas dinámicas -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECCIÓN: MODULADOR SANDBOX -->
+    <div id="view-sandbox" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
+      
+      <!-- Controles del Sandbox -->
+      <div class="lg:col-span-2 bg-slate-900/40 border border-slate-900 rounded-2xl p-6 space-y-6">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-lg font-semibold text-slate-100 flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-400 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              Modelador Predictivo Sandbox
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-mono">Simulador</span>
+              <button onclick="toggleSandboxState()" id="btn-toggle-sandbox" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 bg-slate-800">
+                <span id="toggle-circle" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 translate-x-1"></span>
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400">
+            Modifica artificialmente tus flujos usando los deslizadores. Comprueba instantáneamente cómo repercute un incremento salarial, un aumento de renta o una nueva meta de inversión sin alterar tus registros contables reales.
+          </p>
+        </div>
+
+        <div class="space-y-6 p-4 bg-slate-950 rounded-xl border border-slate-900">
+          
+          <!-- Ingresos Extra -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center gap-1">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                Variación de Ingresos Adicionales
+              </span>
+              <span class="font-mono text-emerald-400 font-bold" id="label-extra-income">+$0 /mes</span>
+            </div>
+            <input type="range" min="0" max="5000" step="50" value="0" id="slider-extra-income" oninput="updateSandboxValue('extraIncome', this.value)" class="w-full accent-emerald-500 bg-slate-900 rounded-lg appearance-none h-2 cursor-pointer">
+          </div>
+
+          <!-- Necesidades Extra -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                Incremento en Necesidades Básicas
+              </span>
+              <span class="font-mono text-slate-100 font-bold" id="label-extra-needs">+$0 /mes</span>
+            </div>
+            <input type="range" min="0" max="2000" step="25" value="0" id="slider-extra-needs" oninput="updateSandboxValue('extraNeeds', this.value)" class="w-full accent-emerald-500 bg-slate-900 rounded-lg appearance-none h-2 cursor-pointer">
+          </div>
+
+          <!-- Deseos Extra -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                Incremento de Deseos (Estilo de vida, ocio...)
+              </span>
+              <span class="font-mono text-slate-100 font-bold" id="label-extra-wants">+$0 /mes</span>
+            </div>
+            <input type="range" min="0" max="2000" step="25" value="0" id="slider-extra-wants" oninput="updateSandboxValue('extraWants', this.value)" class="w-full accent-amber-500 bg-slate-900 rounded-lg appearance-none h-2 cursor-pointer">
+          </div>
+
+          <!-- Ahorro Extra -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-medium text-slate-300 flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                Ahorro e Inversión Extra
+              </span>
+              <span class="font-mono text-indigo-400 font-bold" id="label-extra-savings">+$0 /mes</span>
+            </div>
+            <input type="range" min="0" max="2000" step="50" value="0" id="slider-extra-savings" oninput="updateSandboxValue('extraSavings', this.value)" class="w-full accent-indigo-500 bg-slate-900 rounded-lg appearance-none h-2 cursor-pointer">
+          </div>
+
+        </div>
+
+        <div class="flex justify-end gap-3">
+          <button onclick="resetSandbox()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-xs font-semibold text-slate-300 transition-all border border-slate-800">
+            Reiniciar Deslizadores
+          </button>
+        </div>
+      </div>
+
+      <!-- Métricas del Sandbox -->
+      <div class="bg-slate-900/40 border border-slate-900 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-slate-100 mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Métricas de Proyección
+          </h3>
+
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-900">
+              <span class="text-[10px] uppercase tracking-wider font-mono text-slate-500 block">Proyección de Ingresos</span>
+              <span class="text-xl font-bold font-mono text-slate-100" id="sb-metric-income">$0.00</span>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-900">
+              <span class="text-[10px] uppercase tracking-wider font-mono text-slate-500 block">Proyección de Egresos</span>
+              <span class="text-xl font-bold font-mono text-slate-100" id="sb-metric-expenses">$0.00</span>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-900">
+              <span class="text-[10px] uppercase tracking-wider font-mono text-slate-500 block">Sobrante de Caja</span>
+              <span class="text-xl font-bold font-mono" id="sb-metric-net">$0.00</span>
+            </div>
+
+            <div class="p-4 rounded-xl bg-indigo-950/10 border border-indigo-500/20 text-center">
+              <span class="text-xs text-indigo-300 block mb-1">Índice de Balance 50/30/20 Estimado</span>
+              <span class="text-3xl font-extrabold text-indigo-200" id="sb-metric-score">0%</span>
+              <p class="text-[10px] text-slate-400 mt-2" id="sb-metric-score-feedback">
+                Calculando impacto...
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <button onclick="toggleSandbox(true)" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-lg shadow-indigo-600/10">
+            Aplicar Simulación Temporal
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="border-t border-slate-900 py-6 px-6 text-center text-xs text-slate-500">
+    <p>© 2026 FinBalance Core System. Arquitectura de Datos de Alta Fidelidad para Finanzas Personales.</p>
+    <p class="mt-1">Desarrollado para Ingeniería de Software y Autocontrol.</p>
+  </footer>
+
+  <!-- LÓGICA DE LA APLICACIÓN (VANILLA JS) -->
+  <script>
+    // Datos por defecto (Transacciones base)
+    const DEFAULT_TRANSACTIONS = [
+      { id: 't1', description: 'Salario Tech Lead / Dev', amount: 3200, type: 'income', category: 'Ingresos', date: '2026-06-01', account: 'Cuenta Principal' },
+      { id: 't2', description: 'Renta de Apartamento', amount: 850, type: 'expense', category: 'Necesidades', date: '2026-06-02', account: 'Cuenta Principal' },
+      { id: 't3', description: 'Supermercado y Despensa', amount: 350, type: 'expense', category: 'Necesidades', date: '2026-06-05', account: 'Efectivo' },
+      { id: 't4', description: 'Suscripción AWS / Copilot', amount: 45, type: 'expense', category: 'Necesidades', date: '2026-06-10', account: 'Tarjeta de Crédito' },
+      { id: 't5', description: 'Teclado Mecánico Custom', amount: 180, type: 'expense', category: 'Deseos', date: '2026-06-12', account: 'Tarjeta de Crédito' },
+      { id: 't6', description: 'Cafés y Restaurantes', amount: 120, type: 'expense', category: 'Deseos', date: '2026-06-15', account: 'Efectivo' },
+      { id: 't7', description: 'Aporte ETF S&P 500', amount: 600, type: 'expense', category: 'Ahorro / Inversión', date: '2026-06-20', account: 'Broker' },
+      { id: 't8', description: 'Fondo de Emergencia', amount: 200, type: 'expense', category: 'Ahorro / Inversión', date: '2026-06-22', account: 'Cuenta de Ahorros' }
+    ];
+
+    // Estado Local de la App
+    let state = {
+      transactions: [...DEFAULT_TRANSACTIONS],
+      activeTab: 'dashboard',
+      sandboxEnabled: false,
+      sandboxExtraIncome: 0,
+      sandboxExtraNeeds: 0,
+      sandboxExtraWants: 0,
+      sandboxExtraSavings: 0
+    };
+
+    // Función para invocar Toasts flotantes
+    function triggerToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      const indicator = document.getElementById('toast-indicator');
+
+      // Clases según tipo
+      toast.className = 'fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3 rounded-xl border shadow-2xl transition-all duration-300';
+      if (type === 'error') {
+        toast.classList.add('bg-rose-950/80', 'border-rose-500/50', 'text-rose-200');
+        indicator.className = 'w-2 h-2 rounded-full animate-ping bg-rose-400';
+      } else if (type === 'info') {
+        toast.classList.add('bg-sky-950/80', 'border-sky-500/50', 'text-sky-200');
+        indicator.className = 'w-2 h-2 rounded-full animate-ping bg-sky-400';
+      } else {
+        toast.classList.add('bg-emerald-950/80', 'border-emerald-500/50', 'text-emerald-200');
+        indicator.className = 'w-2 h-2 rounded-full animate-ping bg-emerald-400';
+      }
+
+      text.textContent = message;
+      
+      // Mostrar
+      toast.classList.remove('translate-y-12', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      // Ocultar tras 3.5 segundos
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-12', 'opacity-0', 'pointer-events-none');
+      }, 3500);
+    }
+
+    // Navegación entre Pestañas
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      
+      // Toggle vistas en el DOM
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('view-transactions').classList.add('hidden');
+      document.getElementById('view-sandbox').classList.add('hidden');
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+      // Update estilos de los botones del menú
+      const tabs = ['dashboard', 'transactions', 'sandbox'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`btn-tab-${t}`);
+        if (t === tabId) {
+          btn.className = "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 bg-indigo-600 text-white shadow";
+        } else {
+          btn.className = "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200";
+        }
+      });
+
+      // Si entramos a Sandbox, sincronizar valores del DOM con el estado actual
+      if (tabId === 'sandbox') {
+        syncSandboxUI();
+      }
+
+      renderApp();
+    }
+
+    // Deshabilitar selector de categoría al registrar ingresos
+    function handleTypeChange() {
+      const type = document.getElementById('input-type').value;
+      const catSelect = document.getElementById('input-category');
+      if (type === 'income') {
+        catSelect.innerHTML = '<option value="Ingresos">Ingresos directos</option>';
+        catSelect.disabled = true;
+      } else {
+        catSelect.innerHTML = `
+          <option value="Necesidades">Necesidades</option>
+          <option value="Deseos">Deseos</option>
+          <option value="Ahorro / Inversión">Ahorro / Inversión</option>
+        `;
+        catSelect.disabled = false;
+      }
+    }
+
+    // Añadir transacción manualmente
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      
+      const descInput = document.getElementById('input-desc');
+      const amountInput = document.getElementById('input-amount');
+      const type = document.getElementById('input-type').value;
+      const category = document.getElementById('input-category').value;
+
+      const desc = descInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+
+      if (!desc || isNaN(amount) || amount <= 0) {
+        triggerToast('Por favor, ingresa una descripción válida y un monto mayor a cero.', 'error');
+        return;
+      }
+
+      const newTx = {
+        id: 't-' + Date.now(),
+        description: desc,
+        amount: amount,
+        type: type,
+        category: type === 'income' ? 'Ingresos' : category,
+        date: new Date().toISOString().split('T')[0],
+        account: 'Cuenta Principal'
+      };
+
+      state.transactions.unshift(newTx);
+      
+      // Limpiar Formulario
+      descInput.value = '';
+      amountInput.value = '';
+      
+      triggerToast('Transacción agregada con éxito al sistema de balance.');
+      renderApp();
+    }
+
+    // Eliminar transacción
+    function deleteTransaction(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      triggerToast('Transacción eliminada del historial.', 'info');
+      renderApp();
+    }
+
+    // Añadir demo rápida en el historial
+    function addDemoTransaction() {
+      const demo = {
+        id: 't-demo-' + Date.now(),
+        description: 'Freelance adicional o retorno tech',
+        amount: 500,
+        type: 'income',
+        category: 'Ingresos',
+        date: new Date().toISOString().split('T')[0],
+        account: 'Cuenta Principal'
+      };
+      state.transactions.unshift(demo);
+      triggerToast('Demo agregado: Ingreso extra de $500.');
+      renderApp();
+    }
+
+    // Alternar Sandbox activado/desactivado
+    function toggleSandboxState() {
+      toggleSandbox(!state.sandboxEnabled);
+    }
+
+    function toggleSandbox(enabled) {
+      state.sandboxEnabled = enabled;
+      
+      const banner = document.getElementById('sandbox-banner');
+      const indicator = document.getElementById('sandbox-indicator');
+      const btn = document.getElementById('btn-toggle-sandbox');
+      const circle = document.getElementById('toggle-circle');
+
+      if (state.sandboxEnabled) {
+        banner.classList.remove('hidden');
+        indicator.classList.remove('hidden');
+        btn.classList.add('bg-indigo-600');
+        btn.classList.remove('bg-slate-800');
+        circle.classList.add('translate-x-6');
+        circle.classList.remove('translate-x-1');
+        triggerToast('Sandbox activado. Viendo simulación.', 'info');
+      } else {
+        banner.classList.add('hidden');
+        indicator.classList.add('hidden');
+        btn.classList.remove('bg-indigo-600');
+        btn.classList.add('bg-slate-800');
+        circle.classList.remove('translate-x-6');
+        circle.classList.add('translate-x-1');
+        triggerToast('Sandbox desactivado. Mostrando datos base.', 'info');
+      }
+
+      renderApp();
+    }
+
+    // Actualizar valor de un Slider Sandbox
+    function updateSandboxValue(key, val) {
+      state.sandboxEnabled = true;
+      
+      // Actualizar el valor en el estado
+      if (key === 'extraIncome') state.sandboxExtraIncome = parseFloat(val);
+      if (key === 'extraNeeds') state.sandboxExtraNeeds = parseFloat(val);
+      if (key === 'extraWants') state.sandboxExtraWants = parseFloat(val);
+      if (key === 'extraSavings') state.sandboxExtraSavings = parseFloat(val);
+
+      // Actualizar las etiquetas dinámicamente
+      document.getElementById('label-extra-income').textContent = `+$${state.sandboxExtraIncome} /mes`;
+      document.getElementById('label-extra-needs').textContent = `+$${state.sandboxExtraNeeds} /mes`;
+      document.getElementById('label-extra-wants').textContent = `+$${state.sandboxExtraWants} /mes`;
+      document.getElementById('label-extra-savings').textContent = `+$${state.sandboxExtraSavings} /mes`;
+
+      // Sincronizar banner e indicadores visuales
+      document.getElementById('sandbox-banner').classList.remove('hidden');
+      document.getElementById('sandbox-indicator').classList.remove('hidden');
+      
+      const btn = document.getElementById('btn-toggle-sandbox');
+      const circle = document.getElementById('toggle-circle');
+      btn.classList.add('bg-indigo-600');
+      btn.classList.remove('bg-slate-800');
+      circle.classList.add('translate-x-6');
+      circle.classList.remove('translate-x-1');
+
+      renderApp();
+    }
+
+    // Sincronizar Sliders con el estado (por ejemplo al resetear)
+    function syncSandboxUI() {
+      document.getElementById('slider-extra-income').value = state.sandboxExtraIncome;
+      document.getElementById('slider-extra-needs').value = state.sandboxExtraNeeds;
+      document.getElementById('slider-extra-wants').value = state.sandboxExtraWants;
+      document.getElementById('slider-extra-savings').value = state.sandboxExtraSavings;
+
+      document.getElementById('label-extra-income').textContent = `+$${state.sandboxExtraIncome} /mes`;
+      document.getElementById('label-extra-needs').textContent = `+$${state.sandboxExtraNeeds} /mes`;
+      document.getElementById('label-extra-wants').textContent = `+$${state.sandboxExtraWants} /mes`;
+      document.getElementById('label-extra-savings').textContent = `+$${state.sandboxExtraSavings} /mes`;
+    }
+
+    // Resetear valores de Sandbox
+    function resetSandbox() {
+      state.sandboxExtraIncome = 0;
+      state.sandboxExtraNeeds = 0;
+      state.sandboxExtraWants = 0;
+      state.sandboxExtraSavings = 0;
+      
+      syncSandboxUI();
+      triggerToast('Sandbox reiniciado a valores base.', 'info');
+      renderApp();
+    }
+
+    // CÁLCULO PRINCIPAL Y RENDERIZACIÓN DE LA UI
+    function renderApp() {
+      // 1. Procesamiento matemático (Algoritmo de balance y regla 50/30/20)
+      let rawIncome = 0;
+      let rawNeeds = 0;
+      let rawWants = 0;
+      let rawSavings = 0;
+
+      state.transactions.forEach(t => {
+        const val = parseFloat(t.amount);
+        if (t.type === 'income') {
+          rawIncome += val;
+        } else {
+          if (t.category === 'Necesidades') rawNeeds += val;
+          else if (t.category === 'Deseos') rawWants += val;
+          else if (t.category === 'Ahorro / Inversión') rawSavings += val;
+        }
+      });
+
+      // Modificadores del Sandbox
+      const totalIncome = rawIncome + (state.sandboxEnabled ? state.sandboxExtraIncome : 0);
+      const totalNeeds = rawNeeds + (state.sandboxEnabled ? state.sandboxExtraNeeds : 0);
+      const totalWants = rawWants + (state.sandboxEnabled ? state.sandboxExtraWants : 0);
+      const totalSavings = rawSavings + (state.sandboxEnabled ? state.sandboxExtraSavings : 0);
+
+      const totalExpenses = totalNeeds + totalWants + totalSavings;
+      const netSavings = totalIncome - totalExpenses;
+
+      // Porcentajes
+      const pctNeeds = totalIncome > 0 ? (totalNeeds / totalIncome) * 100 : 0;
+      const pctWants = totalIncome > 0 ? (totalWants / totalIncome) * 100 : 0;
+      const pctSavings = totalIncome > 0 ? (totalSavings / totalIncome) * 100 : 0;
+
+      // Desviaciones
+      const devNeeds = Math.round(pctNeeds - 50);
+      const devWants = Math.round(pctWants - 30);
+      const devSavings = Math.round(pctSavings - 20);
+
+      // Score de Balance (100% es perfecto equilibrio)
+      const totalDeviation = Math.abs(devNeeds) + Math.abs(devWants) + Math.abs(devSavings);
+      const balanceScore = Math.max(0, Math.min(100, Math.round(100 - totalDeviation)));
+
+      // 2. Renderizar Datos del Dashboard
+      document.getElementById('card-income').textContent = `$${totalIncome.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('card-expenses').textContent = `$${totalExpenses.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      
+      const cardNet = document.getElementById('card-net');
+      cardNet.textContent = `${netSavings >= 0 ? '' : '-'}$${Math.abs(netSavings).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      
+      const cardNetBadge = document.getElementById('card-net-badge');
+      if (netSavings >= 0) {
+        cardNet.className = "text-2xl font-bold font-mono text-emerald-400";
+        cardNetBadge.className = "p-2 rounded-lg bg-emerald-500/10 text-emerald-400";
+      } else {
+        cardNet.className = "text-2xl font-bold font-mono text-rose-400";
+        cardNetBadge.className = "p-2 rounded-lg bg-rose-500/10 text-rose-400";
+      }
+
+      // Render score
+      document.getElementById('card-score').textContent = `${balanceScore}%`;
+      const scoreText = document.getElementById('card-score-text');
+      if (balanceScore >= 90) {
+        scoreText.textContent = "Excelente Balance";
+        scoreText.className = "text-xs text-emerald-400 font-semibold";
+      } else if (balanceScore >= 75) {
+        scoreText.textContent = "Buen Nivel";
+        scoreText.className = "text-xs text-indigo-300 font-semibold";
+      } else {
+        scoreText.textContent = "Ajustes Requeridos";
+        scoreText.className = "text-xs text-rose-400 font-semibold";
+      }
+      document.getElementById('score-progress-bar').style.width = `${balanceScore}%`;
+
+      // 3. Renderizar Barras Comparativas de Categorías
+      // Necesidades
+      document.getElementById('pct-needs-text').textContent = `${Math.round(pctNeeds)}%`;
+      document.getElementById('val-needs-text').textContent = `$${Math.round(totalNeeds)}`;
+      document.getElementById('bar-needs').style.width = `${Math.min(100, pctNeeds)}%`;
+      document.getElementById('badge-needs-pct').textContent = `${Math.round(pctNeeds)}% de tus ingresos`;
+      renderDevBadge('dev-needs-badge', devNeeds);
+
+      // Deseos
+      document.getElementById('pct-wants-text').textContent = `${Math.round(pctWants)}%`;
+      document.getElementById('val-wants-text').textContent = `$${Math.round(totalWants)}`;
+      document.getElementById('bar-wants').style.width = `${Math.min(100, pctWants)}%`;
+      document.getElementById('badge-wants-pct').textContent = `${Math.round(pctWants)}% de tus ingresos`;
+      renderDevBadge('dev-wants-badge', devWants);
+
+      // Ahorros
+      document.getElementById('pct-savings-text').textContent = `${Math.round(pctSavings)}%`;
+      document.getElementById('val-savings-text').textContent = `$${Math.round(totalSavings)}`;
+      document.getElementById('bar-savings').style.width = `${Math.min(100, pctSavings)}%`;
+      document.getElementById('badge-savings-pct').textContent = `${Math.round(pctSavings)}% de tus ingresos`;
+      renderDevBadge('dev-savings-badge', devSavings);
+
+      // 4. Diagnósticos Automáticos en la sección lateral
+      const diagFlow = document.getElementById('diag-flow-text');
+      if (netSavings > 0) {
+        diagFlow.innerHTML = `¡Positivo! Te quedan <b class="text-emerald-400">$${netSavings.toLocaleString()}</b> libres este mes. Tu estrategia actual es sostenible.`;
+        diagFlow.className = "text-xs text-emerald-300/90 leading-relaxed";
+      } else if (netSavings === 0) {
+        diagFlow.innerHTML = `Tu flujo está equilibrado a cero. No hay pérdidas, pero tampoco tienes margen de ahorro imprevisto.`;
+        diagFlow.className = "text-xs text-amber-300 leading-relaxed";
+      } else {
+        diagFlow.innerHTML = `¡Atención! Estás en déficit por <b class="text-rose-400">$${Math.abs(netSavings).toLocaleString()}</b>. Tus egresos superan tus ingresos este mes.`;
+        diagFlow.className = "text-xs text-rose-300 leading-relaxed";
+      }
+
+      const diagWants = document.getElementById('diag-wants-text');
+      if (pctWants > 30) {
+        diagWants.innerHTML = `Tus <b>Deseos (${Math.round(pctWants)}%)</b> superan la meta del 30%. Te recomendamos regularizar gastos de ocio, gadgets o suscripciones.`;
+        diagWants.className = "text-xs text-rose-300 leading-relaxed";
+      } else {
+        diagWants.innerHTML = `¡Excelente control! Tus <b>Deseos (${Math.round(pctWants)}%)</b> están perfectamente dentro del margen del 30%.`;
+        diagWants.className = "text-xs text-emerald-300/90 leading-relaxed";
+      }
+
+      const diagSavings = document.getElementById('diag-savings-text');
+      if (pctSavings < 20) {
+        diagSavings.innerHTML = `Tu ahorro está al <b>${Math.round(pctSavings)}%</b>, por debajo de la tasa de inversión recomendada (20%). Reduce egresos fijos para apalancarte mejor.`;
+        diagSavings.className = "text-xs text-amber-300 leading-relaxed";
+      } else {
+        diagSavings.innerHTML = `Felicidades. Estás destinando el <b>${Math.round(pctSavings)}%</b> de tus ingresos directos a construir tu riqueza de futuro.`;
+        diagSavings.className = "text-xs text-emerald-300/90 leading-relaxed";
+      }
+
+      // 5. Historial de Transacciones (Badge en menú + Tabla)
+      document.getElementById('tx-count-badge').textContent = state.transactions.length;
+      
+      const tbody = document.getElementById('table-transactions-body');
+      tbody.innerHTML = '';
+      if (state.transactions.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colSpan="6" class="py-8 text-center text-slate-500 italic">
+              No hay transacciones registradas. Empieza ingresando movimientos.
+            </td>
+          </tr>
+        `;
+      } else {
+        state.transactions.forEach(tx => {
+          const row = document.createElement('tr');
+          row.className = "hover:bg-slate-900/30 transition-all";
+          
+          let catBadge = '';
+          if (tx.type === 'income') {
+            catBadge = `<span class="text-emerald-400 font-medium bg-emerald-500/5 border border-emerald-500/25 px-2 py-0.5 rounded text-[10px]">Ingreso directo</span>`;
+          } else {
+            const borderCol = tx.category === 'Necesidades' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' :
+                              tx.category === 'Deseos' ? 'bg-amber-500/5 text-amber-400 border-amber-500/20' :
+                              'bg-indigo-500/5 text-indigo-400 border-indigo-500/20';
+            catBadge = `<span class="font-medium px-2 py-0.5 rounded text-[10px] border ${borderCol}">${tx.category}</span>`;
+          }
+
+          row.innerHTML = `
+            <td class="py-3 px-4 font-mono text-slate-400">${tx.date}</td>
+            <td class="py-3 px-4 font-medium text-slate-200">${tx.description}</td>
+            <td class="py-3 px-4">
+              <span class="bg-slate-900 text-slate-300 px-2 py-0.5 rounded border border-slate-800 font-mono text-[10px]">
+                ${tx.account}
+              </span>
+            </td>
+            <td class="py-3 px-4">${catBadge}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold ${tx.type === 'income' ? 'text-emerald-400' : 'text-slate-100'}">
+              ${tx.type === 'income' ? '+' : '-'}$${tx.amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="deleteTransaction('${tx.id}')" class="p-1 hover:bg-rose-500/10 text-slate-500 hover:text-rose-400 rounded-lg transition-all" title="Eliminar Registro">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      // 6. Proyecciones en la vista de Sandbox
+      document.getElementById('sb-metric-income').textContent = `$${totalIncome.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('sb-metric-expenses').textContent = `$${totalExpenses.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      
+      const sbNet = document.getElementById('sb-metric-net');
+      sbNet.textContent = `${netSavings >= 0 ? '' : '-'}$${Math.abs(netSavings).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      sbNet.className = `text-xl font-bold font-mono ${netSavings >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('sb-metric-score').textContent = `${balanceScore}%`;
+      const sbFeedback = document.getElementById('sb-metric-score-feedback');
+      if (balanceScore >= 90) {
+        sbFeedback.textContent = "Esta configuración simulada mantiene tus finanzas en perfecto estado.";
+      } else {
+        sbFeedback.textContent = "Las desviaciones de este escenario simulado comprometerían tu capacidad de ahorro o liquidez.";
+      }
+    }
+
+    // Dibujar insignias de desviación
+    function renderDevBadge(elementId, dev) {
+      const el = document.getElementById(elementId);
+      if (dev === 0) {
+        el.textContent = "Equilibrado";
+        el.className = "text-emerald-400 font-medium text-[11px]";
+      } else if (dev > 0) {
+        el.textContent = `Overbudget (+${dev}%)`;
+        el.className = "text-rose-400 font-medium text-[11px]";
+      } else {
+        el.textContent = `Sub-optimizado (${dev}%)`;
+        el.className = "text-amber-400 font-medium text-[11px]";
+      }
+    }
+
+    // Carga inicial al completarse el DOM
+    window.onload = function() {
+      renderApp();
+    };
+  </script>
+</body>
+</html>
